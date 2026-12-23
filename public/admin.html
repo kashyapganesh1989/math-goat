@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><title>Math GOAT admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="plainpage">
+<main class="report"><div class="sheet">
+  <h2>Math GOAT admin</h2>
+  <p class="oops" id="oops" role="alert"></p>
+  <form id="enter" hidden><label for="password">Admin password</label><input class="field" id="password" type="password" autocomplete="current-password" required><div class="row"><button class="btn">Log in</button></div></form>
+  <div id="inside" hidden>
+    <dl><div><dd id="logins"></dd><dt>logins</dt></div><div><dd id="players"></dd><dt>players</dt></div><div><dd id="week"></dd><dt>logins used this week</dt></div><div><dd id="size"></dd><dt>MB saved (limit 500)</dt></div></dl>
+    <h3>Settings</h3>
+    <form id="settings"><label for="notice">Message for everyone (leave empty for none)</label><textarea id="notice" maxlength="200"></textarea>
+      <label class="tick"><input type="checkbox" id="signups"> New people can sign up</label><button class="btn">Save settings</button> <span id="saved" role="status"></span></form>
+    <h3>Logins</h3>
+    <form id="search"><label for="q">Find a login name (newest 100 are shown)</label><input class="field" id="q" autocomplete="off"></form>
+    <div class="tablewrap"><table><thead><tr><th>Login</th><th>Players</th><th>Made</th><th>Last visit</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
+    <div class="row"><button class="btn plain" id="leave">Log out</button></div>
+  </div>
+</div></main>
+<script src="js/admin.js"></script>
+</body>
+</html>

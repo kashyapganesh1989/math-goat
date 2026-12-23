@@ -1,0 +1,11 @@
+{
+  "name": "math-goat",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/local.js",
+    "test": "node tests/run.cjs && node --disable-warning=ExperimentalWarning --test tests/api.test.js",
+    "deploy": "npx --yes wrangler@4 deploy"
+  }
+}

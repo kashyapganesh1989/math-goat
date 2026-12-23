@@ -1,0 +1,8 @@
+{
+  "name": "math-goat",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // the database with all logins and players: keep this id, or an upgrade would start with an empty one
+  "d1_databases": [{ "binding": "DB", "database_name": "math-goat", "database_id": "46b929da-b74f-4e9d-9dfa-c66889c2e5eb" }]
+}
