@@ -50,8 +50,8 @@
   const levelSkills = l => MG.SKILLS.filter(s => s.level === l);
 
   // Unseen and shaky skills come up more often than mastered ones
-  const choose = (p, s, level) => {
-    const tricky = s.mode === 'boss' || MG.rng() < (level < 3 ? .5 : TRICKY); // little ones also need plenty of plain counting
+  const choose = (p, s, level, want) => {
+    const tricky = want ?? MG.rng() < (level < 3 ? .5 : TRICKY); // little ones also need plenty of plain counting
     const pool = levelSkills(level).filter(k => k.tricky === tricky && !s.recent.slice(-3).includes(k.id));
     const w = pool.map(k => p.skills[k.id] ? .6 + 3 * (1 - mastery(p, k.id)) : 3);
     let r = MG.rng() * w.reduce((a, b) => a + b, 0);
@@ -77,7 +77,14 @@
     }
     if (s.mode === 'practice') skill = MG.byId[s.focus];
     else if (s.mode === 'place') skill = choose(p, s, s.est);
-    else if (s.mode === 'boss') skill = choose(p, s, clamp(s.bossFor - 1, MIN, MAX));
+    else if (s.mode === 'boss') { // every boss has its own style
+      const who = MG.bossOf(s.bossFor), at = clamp(s.bossFor - 1, MIN, MAX);
+      if (who === 'dragon') { // only questions with a typed answer
+        let q; for (let i = 0; i < 60; i++) { q = MG.make(choose(p, s, at)); if (q.type === 'num') break; }
+        s.recent.push(q.skill.id); return q;
+      }
+      skill = who === 'sea' && MG.rng() < .5 ? choose(p, { ...s }, Math.max(MIN, at - MG.ri(1, 2)), true) : choose(p, s, at, who !== 'robot');
+    }
     else if (s.ease) { s.kind = 'easier'; skill = easier(p, s); }
     else {
       const due = s.later.findIndex(x => x.at <= s.asked);

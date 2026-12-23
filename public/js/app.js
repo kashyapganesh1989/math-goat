@@ -1,6 +1,6 @@
 // Screens and game flow. Rules live in engine.js, drawings in art.js.
 {
-  const { esc, fmt, say, n, WORLDS, COATS, ITEMS, PALS, goat, pal, chest, cup, yeti, cloud, DUEL, world, icon, MIN, MAX, PLACE, BOSS_HITS, BOSS_MISSES } = MG;
+  const { esc, fmt, say, n, WORLDS, COATS, ITEMS, PALS, BOSSES, bossOf, boss, age, goat, pal, chest, cup, cloud, DUEL, world, icon, MIN, MAX, PLACE, BOSS_HITS, BOSS_MISSES } = MG;
   const $ = s => document.querySelector(s), app = $('#app'), LONG = 25 * 60e3;
   const { STAGES, stage } = MG;
   const levels = Array.from({ length: MAX - MIN + 1 }, (_, i) => i + MIN);
@@ -39,14 +39,14 @@
     try { await job(); } catch (e) { if (form.isConnected) { out.textContent = e.message; b.disabled = false; } }
   };
   const field = (id, label, type, auto, extra = '') => `<label for="${id}">${label}</label><input class="field" id="${id}" type="${type}" autocomplete="${auto}" autocapitalize="none" spellcheck="false" maxlength="64" required ${extra}>`;
-  const crew = (p, extra = '') => `<div class="crew">${goat(p.coat, p.wear)}${p.friend ? `<div class="pal">${pal(p.friend)}</div>` : ''}${extra}</div>`;
+  const crew = (p, extra = '') => `<div class="crew">${goat(p.coat, p.wear)}${p.friend ? `<div class="pal">${pal(p.friend, age(p, p.friend))}</div>` : ''}${extra}</div>`;
   const news = () => cloud.notice ? `<p class="news"><b>News:</b> ${esc(cloud.notice)}</p>` : '';
   const invite = () => duel ? `<p class="lead dare">A friend got ${duel.score} of ${DUEL}. Same questions: can you beat that?</p>` : '';
 
   /* ---------- Log in, sign up, choose a player ---------- */
   const gate = (note = '') => {
     paint(3); const m = gateMode, guests = cloud.guests();
-    view('home', `<main class="poster"><div class="intro"><h1>Math GOAT</h1>${invite() || '<p class="lead">Answer questions, climb the mountain, beat the yeti.</p>'}${news()}
+    view('home', `<main class="poster"><div class="intro"><h1>Math GOAT</h1>${invite() || '<p class="lead">Answer questions, climb the mountain, win back the stars.</p>'}${news()}
       <form id="gate" class="sheet"><div class="tabs" role="group" aria-label="Log in or sign up"><button type="button" data-act="gate" data-v="login" aria-pressed="${m === 'login'}">Log in</button><button type="button" data-act="gate" data-v="signup" aria-pressed="${m === 'signup'}">New here</button></div>
       ${m === 'reset' ? '<p>Type the secret code you got when you signed up, then choose a new password.</p>' : ''}
       ${field('login', 'Login name', 'text', 'username', 'minlength="3"')}${m === 'signup' ? '<p class="note">Make one up, like rocketfox7. Do not use your full real name.</p>' : ''}
@@ -82,14 +82,14 @@
     paint(p.level); const qs = MG.quests(p);
     view('home', `<main class="poster"><div class="intro"><h1>Math GOAT</h1>${invite() || `<p class="lead">${p.goat ? `${esc(p.name)} is the greatest of all time.` : p.placed ? `${esc(p.name)} is at ${WORLDS[p.level].name}.` : `Ready to find your mountain, ${esc(p.name)}?`}</p>`}
       <div class="row main">${duel ? '<button class="btn big" data-act="duel">Take the challenge</button><button class="btn plain" data-act="noduel">Not now</button>' : `<button class="btn big" data-act="climb">${p.placed ? 'Keep climbing' : 'Start climbing'}</button>`}${p.chests ? `<button class="chestbtn" data-act="chest" data-v="home" aria-label="Open a treasure chest, ${p.chests} waiting">${chest()}<b>${p.chests}</b></button>` : ''}</div>
-      <nav><button class="btn plain" data-act="map">Map</button><button class="btn plain" data-act="shop">Wardrobe</button><button class="btn plain" data-act="trophies">Trophies</button><button class="btn plain" data-act="report">Progress</button></nav>
+      <nav>${p.tickets ? `<button class="btn plain" data-act="play">Mini-games <b class="count">${p.tickets}</b></button>` : ''}<button class="btn plain" data-act="camp">Camp</button><button class="btn plain" data-act="map">Map</button><button class="btn plain" data-act="shop">Wardrobe</button><button class="btn plain" data-act="trophies">Trophies</button><button class="btn plain" data-act="report">Progress</button></nav>
       <section class="sheet quests"><h2>Today's quests</h2><ul>${qs.map(x => `<li class="${x.done ? 'done' : ''}"><span>${x.name}</span><b>${x.done ? 'Done!' : `${x.n} of ${x.goal}`}</b><i style="--w:${100 * (x.done ? 1 : x.n / x.goal)}%"></i></li>`).join('')}</ul><p class="note">${MG.QUEST_POINTS} points each. Finish all three for a treasure chest.</p></section>
       <div class="who"><button class="chip" data-act="who">Switch player</button>${cloud.hosted && p.placed ? '<button class="chip" data-act="dare">Challenge a friend</button>' : ''}</div><div class="status">${status()}</div></div>
       <div class="ledge"><div class="purse">${icon.bell}<b>${n(p.points)}</b> points</div>${crew(p)}</div></main>`);
   };
   const welcome = () => {
     paint(3);
-    view('home', `<main class="poster"><form id="join" class="intro"><h1>Math GOAT</h1>${invite() || '<p class="lead">Answer questions, climb the mountain, beat the yeti.</p>'}
+    view('home', `<main class="poster"><form id="join" class="intro"><h1>Math GOAT</h1>${invite() || '<p class="lead">Answer questions, climb the mountain, win back the stars.</p>'}
       <div class="sheet"><label for="name">What should we call you?</label><input class="field" id="name" maxlength="14" autocomplete="off" placeholder="Nickname" value="${esc(draft.name)}">
       <fieldset><legend>Pick your goat</legend>${Object.entries(COATS).map(([c, [f]]) => `<button type="button" class="coat" data-act="coat" data-v="${c}" aria-label="${c}" aria-pressed="${c === draft.coat}" style="background:${f}"></button>`).join('')}</fieldset>
       ${duel ? '' : `<fieldset><legend>Where should we start?</legend>${stages('stage', draft.stage)}</fieldset><p class="how">Next come 6 quick questions. After that, your answers make the game harder or easier.</p>`}
@@ -101,16 +101,16 @@
   const SAY = {
     right: ['Goat it!', 'Maaa-gnificent!', 'Hoof-tastic!', 'You climbed that one!', 'Horns up!', 'Sure-footed!', 'That was smooth!'],
     wrong: ['Every climber slips.', 'Good try! Look at this.', 'Mistakes grow brains.', 'We can crack this one.', 'Let me show you a trick.'],
-    start: ['You can do this!', 'One hoof at a time.', 'What do you think?', 'Take your time.', 'Ooh, a good one.'], yeti: ['GRRR! Answer me this!', 'Nobody passes!', 'Too tricky for you?'],
+    start: ['You can do this!', 'One hoof at a time.', 'What do you think?', 'Take your time.', 'Ooh, a good one.'],
   };
   const bubble = (t, who = 'goat') => { const b = $('#bubble'); b.textContent = t; b.className = 'bubble ' + who; };
 
   const begin = session => {
     const p = me(); s = session; after = null; sinceRest ??= { right: 0, asked: 0, earned: 0 };
     paint(s.mode === 'boss' ? Math.min(s.bossFor - 1, MAX) : s.mode === 'practice' ? MG.byId[s.focus].level : s.mode === 'place' ? stage(p.stage).at : s.mode === 'duel' ? s.level : p.level);
-    const title = { climb: `${WORLDS[p.level].name}`, boss: `Yeti challenge<small>${s.bossFor > MAX ? 'For the crown' : 'To reach ' + WORLDS[s.bossFor]?.name}</small>`, duel: `Friend challenge<small>${s.score == null ? 'Set a score to beat' : `Beat ${s.score} of ${DUEL}`}</small>`, place: 'Finding your path<small>Just try, guesses are fine</small>', practice: `Practice<small>${s.mode === 'practice' ? MG.byId[s.focus].name : ''}</small>` }[s.mode];
+    const title = { climb: `${WORLDS[p.level].name}`, boss: `${BOSSES[bossOf(s.bossFor)]?.name}<small>${s.bossFor > MAX ? 'For the crown' : 'To reach ' + WORLDS[s.bossFor]?.name}</small>`, duel: `Friend challenge<small>${s.score == null ? 'Set a score to beat' : `Beat ${s.score} of ${DUEL}`}</small>`, place: 'Finding your path<small>Just try, guesses are fine</small>', practice: `Practice<small>${s.mode === 'practice' ? MG.byId[s.focus].name : ''}</small>` }[s.mode];
     view('play', bar(title) + `<main class="play"><div class="stage" aria-hidden="true"><svg class="steps" viewBox="0 0 96 100" preserveAspectRatio="none"><path fill="var(--face)" d="M0 100V88${[0, 1, 2, 3, 4, 5].map(i => `V${88 - i * 9}H${(i + 1) * 16}`).join('')}V100Z"/><path fill="var(--top)" d="${[0, 1, 2, 3, 4, 5].map(i => `M${i * 16} ${88 - i * 9}h16v3h-16Z`).join('')}"/><path fill="#0a1c38" opacity=".14" d="${[1, 2, 3, 4, 5].map(i => `M${i * 16} ${91 - i * 9}h2.500V100h-2.500Z`).join('')}"/></svg><div class="plateau"></div>
-      <div class="flag"></div><div class="yeti" ${s.mode === 'boss' ? '' : 'hidden'}>${yeti()}</div><div class="hero">${crew(p)}</div><div id="bubble" class="bubble"></div></div>
+      <div class="flag"></div><div class="yeti" ${s.mode === 'boss' ? '' : 'hidden'}>${s.mode === 'boss' ? boss(bossOf(s.bossFor)) : ''}</div><div class="hero">${crew(p)}</div><div id="bubble" class="bubble"></div></div>
       <div class="side"><div id="meter"></div><section class="card" id="card" aria-live="polite"></section></div></main>`);
     if (s.mode === 'boss') tune('yeti');
     place(); ask();
@@ -120,8 +120,8 @@
     const p = me(), step = s.mode === 'boss' ? 1 + s.hits : s.mode === 'place' ? Math.min(5, s.step) : s.mode === 'duel' ? s.right : s.mode === 'practice' ? Math.min(5, s.right % 6) : Math.min(5, Math.floor(p.meter / 20));
     $('.hero').style.cssText = `left:${(step * 16 + 8) / .96}%;bottom:${12 + step * 9}%${step ? '' : p.friend ? ';translate:-26% 4%' : ';translate:-36% 4%'}`; $('#bubble').style.cssText = `--b:${12 + step * 9}%;--l:${step * 16}%`;
     $('#points').textContent = n(p.points);
-    $('#meter').innerHTML = s.mode === 'boss' ? `<div class="duel"><span>Yeti ${Array.from({ length: BOSS_HITS }, (_, i) => icon.heart(i < BOSS_HITS - s.hits)).join('')}</span><span>You ${Array.from({ length: BOSS_MISSES }, (_, i) => icon.heart(i < BOSS_MISSES - s.fails)).join('')}</span></div>`
-      : s.mode === 'climb' ? `<div class="meter"><span>To the yeti</span><div role="progressbar" aria-valuenow="${p.meter}" aria-valuemin="0" aria-valuemax="100" aria-label="Climb"><i style="width:${p.meter}%"></i></div><span>${s.streak > 1 ? s.streak + ' in a row!' : p.meter + '%'}</span><span class="tochest" role="img" aria-label="${MG.CHEST_EVERY - p.toChest} more right answers to a treasure chest" title="Right answers until the next chest">${chest()}${MG.CHEST_EVERY - p.toChest}</span></div>`
+    $('#meter').innerHTML = s.mode === 'boss' ? `<div class="duel"><span>${BOSSES[bossOf(s.bossFor)].name.split(' ')[0]} ${Array.from({ length: BOSS_HITS }, (_, i) => icon.heart(i < BOSS_HITS - s.hits)).join('')}</span><span>You ${Array.from({ length: BOSS_MISSES }, (_, i) => icon.heart(i < BOSS_MISSES - s.fails)).join('')}</span></div>`
+      : s.mode === 'climb' ? `<div class="meter"><span>To the boss</span><div role="progressbar" aria-valuenow="${p.meter}" aria-valuemin="0" aria-valuemax="100" aria-label="Climb"><i style="width:${p.meter}%"></i></div><span>${s.streak > 1 ? s.streak + ' in a row!' : p.meter + '%'}</span><span class="tochest" role="img" aria-label="${MG.CHEST_EVERY - p.toChest} more right answers to a treasure chest" title="Right answers until the next chest">${chest()}${MG.CHEST_EVERY - p.toChest}</span></div>`
         : s.mode === 'duel' ? `<div class="meter"><span>Question ${Math.min(s.asked + 1, DUEL)} of ${DUEL}</span><span>${s.right} right</span></div>`
         : s.mode === 'place' ? `<div class="meter"><span>Question ${Math.min(s.step + 1, PLACE.length)} of ${PLACE.length}</span></div>` : `<div class="meter"><span>${starRow(MG.stars(p, s.focus))}</span><span>${s.right} right so far</span></div>`;
   };
@@ -129,7 +129,7 @@
   const ask = () => {
     q = MG.next(me(), s); given = ''; hinted = false; MG.hush();
     $('.hero').classList.remove('hop', 'shake'); $('.yeti').classList.remove('hit');
-    s.mode === 'boss' ? bubble(MG.pick(SAY.yeti), 'yeti') : bubble({ easier: 'Let us get our grip back first.', back: 'Remember this one? You know the trick now!', gold: 'Ooh, shiny! This one is worth double.' }[s.kind] || MG.pick(SAY.start));
+    s.mode === 'boss' ? bubble(MG.pick(BOSSES[bossOf(s.bossFor)].says), 'yeti') : bubble({ easier: 'Let us get our grip back first.', back: 'Remember this one? You know the trick now!', gold: 'Ooh, shiny! This one is worth double.' }[s.kind] || MG.pick(SAY.start));
     const long = say(q.q).length > 44, num = q.type === 'num', wide = !num && q.choices.some(c => c.length > 20 && !/^[^a-z]*$/.test(c) || c.length > 26);
     $('#card').innerHTML = `<div class="tag"><b>${q.skill.name}</b>${q.skill.tricky ? '<em>Brain teaser</em>' : ''}${{ easier: '<em class="easy">Easier step</em>', back: '<em class="back">Comeback, +10 points</em>', gold: '<em class="gold">Golden question, double points</em>' }[s.kind] || ''}${MG.canSpeak ? `<button class="round small" data-act="talk" aria-label="Read the question aloud">${icon.talk}</button>` : ''}</div>
       <h2 class="${long ? 'long' : ''}">${fmt(q.q).replace(/ {3}/g, '<br>')}</h2>${q.vis || ''}
@@ -151,7 +151,7 @@
     const card = $('#card'); card.querySelector('.help').remove(); MG.hush();
     if (q.type === 'choice') card.querySelectorAll('.choices button').forEach((b, i) => { b.disabled = true; b.classList.add(q.choices[i] === q.a ? 'yes' : q.choices[i] === value ? 'no' : 'dim'); });
     else { card.querySelector('.pad').remove(); $('#typed').disabled = true; $('#typed').classList.add(r.correct ? 'yes' : taught ? 'show' : 'no'); if (taught) $('#typed').value = n(q.a); }
-    const tease = ev.bossWon || ev.bossLost ? 'See what happens' : ev.placed != null ? 'See your path' : ev.duelDone ? 'See the score' : ev.bossReady ? 'Meet the yeti' : s.ease && s.mode === 'climb' ? (ev.down != null ? 'Next' : 'Try an easier one') : me().chests && s.mode === 'climb' ? 'Open your chest' : 'Next question';
+    const tease = ev.bossWon || ev.bossLost ? 'See what happens' : ev.placed != null ? 'See your path' : ev.duelDone ? 'See the score' : ev.bossReady ? 'Meet the boss' : s.ease && s.mode === 'climb' ? (ev.down != null ? 'Next' : 'Try an easier one') : me().chests && s.mode === 'climb' ? 'Open your chest' : 'Next question';
     $('#more').innerHTML = `<div class="verdict ${r.correct ? 'good' : taught ? 'show' : 'bad'}"><h3><span>${r.correct ? 'Correct!' : taught ? 'Here is how it works' : `Not quite. The answer is ${fmt(q.type === 'num' ? n(q.a) : q.a)}`}</span>${ev.points ? `<em>+${ev.points} points</em>` : ''}</h3>
       ${[...(ev.comeback ? ['Comeback! You learned that one.'] : []), ...(ev.quests || []).map(x => `Quest done: ${x}. +${MG.QUEST_POINTS} points`), ...(ev.allQuests ? ['All quests done: you won a chest!'] : []), ...(ev.dayChest ? [`${me().stats.days} climbing days: you won a chest!`] : []), ...ev.trophies.map(x => `New trophy: ${x.name}`)].map(x => `<p class="won">${x}</p>`).join('')}
       ${!r.correct && r.why ? `<p class="why">${fmt(r.why)}</p>` : ''}${q.evis || ''}<ol>${q.steps.map((t, i) => `<li style="animation-delay:${.15 + i * .35}s">${fmt(t)}</li>`).join('')}</ol>
@@ -166,11 +166,12 @@
 
   const next = () => {
     const ev = after, p = me(); after = null;
+    if (ev.grew) { const { id, now } = ev.grew; ev.grew = null; after = ev; tune('chest'); confetti(50); return pop(`<div class="pic">${pal(id, now)}</div><h2>${now === 'baby' ? `Crack! It is ${PALS[id].name}!` : `${PALS[id].name} is all grown up!`}</h2><p>${now === 'baby' ? 'Your egg hatched. Keep climbing together and your friend will grow.' : 'Pick a new egg or friend in the Wardrobe to raise next.'}</p>`, [['Keep climbing', 'next']]); }
     if (ev.placed != null) return pop(`<div class="pic">${goat(p.coat, p.wear)}</div><h2>Your mountain starts at ${WORLDS[ev.placed].name}</h2><p>Your answers chose it. If it feels too easy or too hard, the path changes by itself as you play.</p>`, [['Start climbing', 'climb']]);
-    if (ev.champion) { confetti(90); return pop(`<div class="pic">${goat(p.coat, { ...p.wear, hat: 'crown' })}</div><h2>You are the Math GOAT!</h2><p>You beat the last yeti at the very top. Greatest of all time.</p>`, [['Keep playing', 'climb'], ['Home', 'home']]); }
-    if (ev.bossWon) { confetti(70); return pop(`<div class="pic">${goat(p.coat, p.wear)}</div><h2>Yeti defeated! Welcome to ${WORLDS[p.level].name}</h2><p>You won 50 bonus points.</p>`, [['Keep climbing', 'climb'], ['See the map', 'map']]); }
-    if (ev.bossLost) return pop(`<div class="pic">${yeti()}</div><h2>The yeti held on this time</h2><p>You landed ${s.hits} of ${BOSS_HITS} hits. Climb a little more and come back stronger. You keep every point.</p>`, [['Back to climbing', 'climb']]);
-    if (ev.bossReady) return pop(`<div class="pic">${yeti()}</div><h2>A yeti blocks the path!</h2><p>Get ${BOSS_HITS} questions right to beat it. You can miss one. Win and you reach ${p.level < MAX ? WORLDS[p.level + 1].name : 'the very top'}.</p>`, [['Challenge the yeti', 'boss', p.level + 1], ['Not yet', 'home']]);
+    if (ev.champion) { confetti(90); return pop(`<div class="pic">${goat(p.coat, { ...p.wear, hat: 'crown' })}</div><h2>You are the Math GOAT!</h2><p>All 14 stars are back in the sky. Greatest of all time.</p>`, [['See the ending', 'scene', 14], ['Home', 'home']]); }
+    if (ev.bossWon) { confetti(70); return pop(`<div class="pic">${goat(p.coat, p.wear)}</div><h2>You won a star back! Welcome to ${WORLDS[p.level].name}</h2><p>And 50 bonus points.</p>`, [['What happens next?', 'scene', p.level], ['Keep climbing', 'climb']]); }
+    if (ev.bossLost) return pop(`<div class="pic">${boss(bossOf(s.bossFor))}</div><h2>${BOSSES[bossOf(s.bossFor)].name} held on this time</h2><p>You landed ${s.hits} of ${BOSS_HITS} hits. Climb a little more and come back stronger. You keep every point.</p>`, [['Back to climbing', 'climb']]);
+    if (ev.bossReady) return pop(`<div class="pic">${boss(bossOf(p.level + 1))}</div><h2>${BOSSES[bossOf(p.level + 1)].name} blocks the path!</h2><p><b>${BOSSES[bossOf(p.level + 1)].rule}</b></p><p>Get ${BOSS_HITS} questions right to beat it. You can miss one. Win and you reach ${p.level < MAX ? WORLDS[p.level + 1].name : 'the very top'}.</p>`, [['Start the battle', 'boss', p.level + 1], ['Not yet', 'home']]);
     if (ev.down != null) { return pop(`<div class="pic">${goat(p.coat, p.wear)}</div><h2>Let's warm up on an easier ledge</h2><p>Good climbers step down to get a better grip. We will be back at ${WORLDS[ev.down + 1].name} soon.</p>`, [['OK, let\'s go', 'climb']]); }
     if (ev.duelDone) return duelEnd();
     if (s.mode === 'climb' && !s.ease && p.chests) { restNext = ev.rest; return openChest('resume'); }
@@ -182,7 +183,7 @@
   const openChest = back => pop(`<div class="pic wobble">${chest()}</div><h2>You found a treasure chest!</h2>`, [['Open it', 'openit', back]]);
   const openIt = back => {
     const got = MG.openChest(me()), more = me().chests > 0 && back === 'home'; if (!got) return ACT[back](); save(); tune('chest'); confetti(50);
-    pop(`<div class="pic">${got.friend ? pal(got.friend) : chest(true)}</div><h2>${got.friend ? `You made a friend: ${PALS[got.friend].name}!` : `${got.points} bonus points!`}</h2><p>${got.friend ? 'Friends climb beside your goat. Choose who comes along in the Wardrobe.' : 'Spend them in the Wardrobe.'}</p>${got.trophies.map(x => `<p class="won">New trophy: ${x.name}</p>`).join('')}`, more ? [['Open the next one', 'openit', back], ['Done', back]] : [[back === 'home' ? 'Done' : 'Keep climbing', back]]);
+    pop(`<div class="pic">${got.friend ? pal(got.friend, 'egg') : chest(true)}</div><h2>${got.friend ? 'You found a mystery egg!' : `${got.points} bonus points!`}</h2><p>${got.friend ? (me().friend === got.friend ? `It climbs with you now. Get ${MG.HATCH} answers right to hatch it!` : 'Your little friend is still growing. Pick this egg in the Wardrobe when you are ready.') : 'Spend them in the Wardrobe.'}</p>${got.trophies.map(x => `<p class="won">New trophy: ${x.name}</p>`).join('')}`, more ? [['Open the next one', 'openit', back], ['Done', back]] : [[back === 'home' ? 'Done' : 'Keep climbing', back]]);
   };
 
   /* ---------- Friend challenge: a link that holds the same 5 questions, and no names ---------- */
@@ -198,8 +199,9 @@
     try { await navigator.clipboard.writeText(`${data.text} ${data.url}`); $('#sent').textContent = 'Link copied. Paste it in a message to your friend.'; } catch { $('#sent').textContent = s.link; }
   };
   const rest = () => {
+    const p = me(); p.tickets = Math.min(MG.TICKETS, p.tickets + 1); save();
     const r = sinceRest, long = Date.now() - started > LONG; sinceRest = null; tune('win');
-    pop(`<div class="pic">${goat(me().coat, me().wear)}</div><h2>Snack break!</h2><p class="score"><span><b>${r.right}</b> of ${r.asked} right</span><span><b>${n(r.earned)}</b> points earned</span></p><p>${long ? 'You have been climbing for a while. Stretch your legs, drink some water and come back later. Your spot is saved.' : r.right / r.asked >= .8 ? 'You are flying up this mountain.' : 'Every question makes the next one easier.'}</p>`, long ? [['Rest now', 'home'], ['A few more', 'climb']] : [['Keep climbing', 'climb'], ['Stop here', 'home']]);
+    pop(`<div class="pic">${goat(me().coat, me().wear)}</div><h2>Snack break!</h2><p class="score"><span><b>${r.right}</b> of ${r.asked} right</span><span><b>${n(r.earned)}</b> points earned</span></p><p>${long ? 'You have been climbing for a while. Stretch your legs, drink some water and come back later. Your spot is saved.' : r.right / r.asked >= .8 ? 'You are flying up this mountain.' : 'Every question makes the next one easier.'}</p>`, long ? [['Rest now', 'home'], ['A few more', 'climb']] : [['Play a bonus game', 'play'], ['Keep climbing', 'climb'], ['Stop here', 'home']]);
   };
 
   /* ---------- Map, wardrobe, progress ---------- */
@@ -207,9 +209,9 @@
     const p = me(); paint(p.level);
     view('page', bar('Map') + `<main class="map">${[...levels].reverse().map(l => {
       const w = WORLDS[l], sk = MG.levelSkills(l), got = sk.reduce((t, k) => t + MG.stars(p, k.id), 0), open = l <= p.top;
-      return `<section class="${w.dark ? 'dark' : ''} ${l === p.level ? 'here' : ''}" style="--a:${w.sky[0]};--b:${w.sky[1]};--t:${w.top};--f:${w.face};--in:${(l - MIN) * 2.2}%"><div class="stone">${l === p.level ? goat(p.coat, p.wear) : open ? '' : icon.lock}</div><div><h2>${w.name}</h2><p>${open ? `${got} of ${sk.length * 3} stars` : 'Beat the yetis on the way to get here'}</p></div>
+      return `<section class="${w.dark ? 'dark' : ''} ${l === p.level ? 'here' : ''}" style="--a:${w.sky[0]};--b:${w.sky[1]};--t:${w.top};--f:${w.face};--in:${(l - MIN) * 2.2}%"><div class="stone">${l === p.level ? goat(p.coat, p.wear) : open ? '' : icon.lock}</div><div><h2>${w.name}</h2><p>${open ? `${got} of ${sk.length * 3} stars` : 'Beat the bosses on the way to get here'}</p></div>${l < p.top || p.goat ? `<span class="lit" role="img" aria-label="Star won back">${icon.star(true)}</span>` : ''}
         ${l === p.level ? '<button class="btn" data-act="climb">Climb</button>' : ''}</section>`;
-    }).join('')}</main>`);
+    }).join('')}<div class="again"><button class="btn plain" data-act="intro">Watch the story</button></div></main>`);
     $('.here')?.scrollIntoView({ block: 'center' });
   };
   const shop = () => {
@@ -218,7 +220,7 @@
       <div class="items">${ITEMS.map(i => { const own = p.owned.includes(i.id), on = p.wear[i.slot] === i.id, left = i.price - p.points;
         return `<button class="item ${on ? 'on' : ''}" data-act="item" data-v="${i.id}" ${!own && left > 0 ? 'aria-disabled="true"' : ''}><svg viewBox="-60 -72 124 130" aria-hidden="true">${i.art}</svg><b>${i.name}</b><span>${on ? 'Wearing' : own ? 'Put on' : left > 0 ? `${n(left)} more to go` : `Buy for ${n(i.price)}`}</span></button>`; }).join('')}
       <h2>Themes</h2>${[{ id: '', price: 0 }, ...MG.THEMES].map(t => { const own = !t.id || p.owned.includes(t.id), on = (p.theme || '') === t.id, left = t.price - p.points; return `<button class="item ${on ? 'on' : ''}" data-act="theme" data-v="${t.id}" ${!own && left > 0 ? 'aria-disabled="true"' : ''}><div class="scene">${world(t.id || p.level)}</div><b>${t.id ? WORLDS[t.id].name : 'Mountain worlds'}</b><span>${on ? 'Using' : own ? 'Use' : left > 0 ? `${n(left)} more to go` : `Buy for ${n(t.price)}`}</span></button>`; }).join('')}
-      <h2>Mountain friends</h2>${MG.FRIENDS.map(f => { const own = p.friends.includes(f), on = p.friend === f; return `<button class="item ${on ? 'on' : ''} ${own ? '' : 'mystery'}" ${own ? `data-act="friend" data-v="${f}"` : 'disabled'}>${pal(f)}<b>${own ? PALS[f].name : '???'}</b><span>${on ? 'Climbing with you' : own ? 'Bring along' : 'Hides in a chest'}</span></button>`; }).join('')}</div></main>`);
+      <h2>Mountain friends</h2>${MG.FRIENDS.map(f => { const own = p.friends.includes(f), on = p.friend === f, how = age(p, f), left = (how === 'egg' ? MG.HATCH : MG.GROWN) - (p.grow[f] ?? 0); return `<button class="item ${on ? 'on' : ''} ${own ? '' : 'mystery'}" ${own ? `data-act="friend" data-v="${f}"` : 'disabled'}>${pal(f, own ? how : 'grown')}<b>${!own ? '???' : how === 'egg' ? 'Mystery egg' : PALS[f].name}</b><span>${on ? 'Climbing with you' : own ? 'Bring along' : 'Hides in a chest'}</span>${own && how !== 'grown' ? `<span>${left} more right to ${how === 'egg' ? 'hatch' : 'grow up'}</span>` : ''}</button>`; }).join('')}</div></main>`);
     document.querySelectorAll('[data-act=item] svg').forEach(v => { const b = v.getBBox(); v.setAttribute('viewBox', [b.x - 6, b.y - 6, b.width + 12, b.height + 12].join(' ')); });
   };
   let logShown = 10;
@@ -258,7 +260,7 @@
       if (won.length) pop(`<div class="pic">${cup(true)}</div><h2>New trophy: ${won[0].name}</h2>`, [['Nice', 'shop']]);
     },
     friend: v => { const p = me(), y = scrollY; p.friend = p.friend === v ? null : v; save(); shop(); scrollTo(0, y); $(`[data-act=friend][data-v=${v}]`).focus({ preventScroll: true }); },
-    climb: () => { const p = me(); begin(p.placed ? MG.newSession('climb') : MG.newSession('place', { est: stage(p.stage).at, gentle: !!p.stage })); },
+    climb: () => { const p = me(); if (p.placed && !p.story) return ACT.intro(); begin(p.placed ? MG.newSession('climb') : MG.newSession('place', { est: stage(p.stage).at, gentle: !!p.stage })); },
     stage: v => { draft.stage = v; document.querySelectorAll('.stages button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); },
     repath: () => pop(`<h2>Where should we start?</h2><p>You get 6 quick questions. You keep all points, friends and trophies.</p>${stages('restage')}`, [['Never mind', 'report']]),
     restage: v => { const p = me(); p.stage = v; p.placed = false; save(); ACT.climb(); },
@@ -284,10 +286,12 @@
     delete: async () => { try { await cloud.remove(me().id); home(); } catch (e) { pop(`<h2>Not removed</h2><p>${esc(e.message)}</p>`, [['OK', 'report']]); } },
   };
 
+  MG.app = { $, ACT, me, save, tune, paint, view, pop, bar, confetti }; // games.js adds its screens to ACT
+
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     if ($('#pop').open && b.dataset.act !== 'share') $('#pop').close();
-    if (!['choose', 'item', 'theme'].includes(b.dataset.act)) tune('tap');
+    if (!['choose', 'item', 'theme', 'build', 'balloon', 'ledge', 'flip'].includes(b.dataset.act)) tune('tap');
     ACT[b.dataset.act](b.dataset.v, b);
   });
   document.addEventListener('submit', e => {

@@ -3,7 +3,7 @@
 // node tests/run.cjs players    only the simulated games
 // node tests/run.cjs show       print one sample of each skill to read through
 const path = require('path'), assert = require('assert');
-for (const f of ['format', 'visuals', 'questions', 'puzzles', 'little', 'engine', 'rewards']) require(path.join(__dirname, '../public/js', f + '.js'));
+for (const f of ['format', 'visuals', 'questions', 'puzzles', 'little', 'extras', 'engine', 'rewards']) require(path.join(__dirname, '../public/js', f + '.js'));
 const MG = globalThis.MG;
 let seed = 7; MG.rng = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
 
@@ -76,6 +76,18 @@ if (!only || only === 'players') {
     MG.record(p, s, e, 'right'); const b = MG.next(p, s); assert(s.kind === 'back' && b.skill === skill, skill.id + ' must come back after one easier success');
     const got = MG.record(p, s, b, 'right'); assert(got.comeback && got.points > 10);
   }
+  // bosses keep their promises, and mini-game facts are right
+  for (let to = 1; to <= 14; to++) for (let i = 0; i < 40; i++) {
+    const p = MG.newPlayer('T', 'white', to - 1), s = MG.newSession('boss', { bossFor: to }), who = MG.bossOf(to), q = MG.next(p, s);
+    assert(who === 'dragon' ? q.type === 'num' : who === 'robot' ? !q.skill.tricky : q.skill.tricky, `${who} to ${to} asked ${q.skill.id}`); assert(MG.TALES[to].length === 2);
+  }
+  for (let l = 0; l <= 13; l++) for (let i = 0; i < 300; i++) {
+    const f = MG.fact(l), o = MG.options(f.a, 5); assert(Number.isInteger(f.a) && !bad.test(f.q.replace(/^−/, '')), f.q); assert(o.includes(f.a) && new Set(o).size === o.length && o.length >= 4, f.q + o);
+    const v = value(f.q.replace(/÷/g, '/').replace(/(\d+)% of /, '$1/100*').replace(/\^(\d+)/g, '**$1').replace(/√\{([^}]*)\}/g, 'Math.sqrt($1)')); if (!Number.isNaN(v)) assert(Math.abs(v - f.a) < 1e-6, `${f.q} is not ${f.a}`);
+    if (i < 20) assert.equal(MG.pairs(l, l < 2 ? 4 : 6).length, l < 2 ? 4 : 6, 'pairs at ' + l);
+  }
+  { const p = MG.upgrade(MG.newPlayer('T', 'white', 5)); p.chests = 1; const { friend } = MG.openChest(p), seen = []; for (let i = 0; i < 40; i++) { const ev = {}; MG.growFriend(p, ev); if (ev.grew) seen.push([i + 1, ev.grew.now]); } assert.deepEqual(seen, [[5, 'baby'], [30, 'grown']]); assert.equal(MG.age(p, friend), 'grown'); }
+  const old = MG.newPlayer('T', 'white', 5); old.friends = ['cat']; assert.equal(MG.age(MG.upgrade(old), 'cat'), 'grown');
   const p = MG.upgrade(MG.newPlayer('T', 'white', 5)); p.chests = 48; for (let i = 0; i < 48; i++) assert(MG.openChest(p)); assert.equal(MG.openChest(p), null); assert.equal(new Set(p.friends).size, 24);
   for (const level of [0, 3, 8, 13]) { const play = () => { const s = MG.newSession('duel', { seed: 123456, level }), out = []; for (let i = 0; i < 5; i++) { out.push(MG.next(p, s).q); s.asked++; } return out; }; const a = play(); MG.rng(); assert.deepEqual(play(), a); assert.equal(new Set(a).size, 5); }
   console.log(`ok  after a miss, ${lower} of ${eased} skills step down a level, the rest get a different question at the lowest level`);

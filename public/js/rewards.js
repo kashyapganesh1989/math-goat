@@ -11,6 +11,7 @@
   const upgrade = p => {
     p.stats = { teasers: 0, comebacks: 0, yetis: 0, quests: 0, days: 0, gold: 0, nohint: 0, duels: 0, ...p.stats };
     p.friends ??= []; p.friend ??= null; p.chests ??= 0; p.opened ??= 0; p.toChest ??= 0; p.trophies ??= []; p.log ??= []; p.days ??= {};
+    p.grow ??= Object.fromEntries(p.friends.map(f => [f, 31])); p.games ??= {}; p.tickets ??= 0; p.story ??= 0; // friends found before eggs existed are already grown
     return p;
   };
 
@@ -39,7 +40,7 @@
     ['back', 'Bounce back', 'Miss a question, then get one like it right', p => p.stats.comebacks >= 1],
     ['row5', 'Sure-footed', '5 right in a row', p => p.best >= 5],
     ['teaser25', 'Riddle cracker', 'Solve 25 brain teasers', p => p.stats.teasers >= 25],
-    ['yeti1', 'Yeti tamer', 'Win a yeti challenge', p => p.stats.yetis >= 1],
+    ['yeti1', 'Boss tamer', 'Win a boss battle', p => p.stats.yetis >= 1],
     ['quests', 'Quest hero', 'Finish 10 daily quests', p => p.stats.quests >= 10],
     ['gold10', 'Gold digger', 'Get 10 golden questions right', p => p.stats.gold >= 10],
     ['friends6', 'Good company', 'Find 6 mountain friends', p => p.friends.length >= 6],
@@ -49,8 +50,11 @@
     ['nohint', 'All by myself', '50 right without a hint', p => p.stats.nohint >= 50],
     ['duel', 'Friendly rival', 'Finish a friend challenge', p => p.stats.duels >= 1],
     ['right250', 'Mountain mind', '250 right answers', p => p.right >= 250],
-    ['yeti5', 'Yeti legend', 'Win 5 yeti challenges', p => p.stats.yetis >= 5],
+    ['yeti5', 'Boss legend', 'Win 5 boss battles', p => p.stats.yetis >= 5],
     ['friends12', 'Popular climber', 'Find 12 mountain friends', p => p.friends.length >= 12],
+    ['games', 'Game on', 'Play all 3 mini-games', p => Object.keys(p.games).length >= 3],
+    ['raise3', 'Great parent', 'Raise 3 friends from egg to grown-up', p => p.opened > 0 && Object.values(p.grow).filter(k => k === 30).length >= 3],
+    ['camp', 'Home sweet camp', 'Put 5 things in your camp', p => MG.CAMP.filter(c => p.owned.includes(c.id)).length >= 5],
     ['theme', 'Scene changer', 'Get a new theme', p => MG.THEMES.some(t => p.owned.includes(t.id))],
     ['friends24', 'Everyone is here', 'Find all 24 friends', p => p.friends.length >= FRIENDS.length],
   ].map(([id, name, how, has]) => ({ id, name, how, has }));
@@ -66,6 +70,7 @@
     if (ok) {
       d.r++; st.teasers += +q.skill.tricky; st.comebacks += +!!ev.comeback; st.gold += +(ev.kind === 'gold'); st.nohint += +!hinted;
       if (++p.toChest >= CHEST_EVERY) { p.toChest = 0; p.chests++; ev.chest = true; }
+      MG.growFriend(p, ev);
       if (!p.quests.kinds.includes(q.skill.id)) p.quests.kinds.push(q.skill.id);
       ev.quests = [];
       for (const one of p.quests.list) {
@@ -89,7 +94,7 @@
     upgrade(p); if (p.chests < 1) return null;
     p.chests--; p.opened++;
     const left = FRIENDS.filter(f => !p.friends.includes(f));
-    if (left.length && p.opened % 3) { const f = left[MG.ri(0, Math.min(3, left.length) - 1)]; p.friends.push(f); p.friend ??= f; return { friend: f, trophies: trophies(p) }; }
+    if (left.length && p.opened % 3) { const f = left[MG.ri(0, Math.min(3, left.length) - 1)]; p.friends.push(f); p.grow[f] = 0; if (!p.friend || MG.age(p, p.friend) === 'grown') p.friend = f; return { friend: f, trophies: trophies(p) }; }
     const points = 10 * MG.ri(3, 8); p.points += points; p.total += points;
     return { points, trophies: [] };
   };
