@@ -11,7 +11,7 @@
   const upgrade = p => {
     p.stats = { teasers: 0, comebacks: 0, yetis: 0, quests: 0, days: 0, gold: 0, nohint: 0, duels: 0, ...p.stats };
     p.friends ??= []; p.friend ??= null; p.chests ??= 0; p.opened ??= 0; p.toChest ??= 0; p.trophies ??= []; p.log ??= []; p.days ??= {};
-    p.grow ??= Object.fromEntries(p.friends.map(f => [f, 31])); p.games ??= {}; p.tickets ??= 0; p.story ??= 0; // friends found before eggs existed are already grown
+    p.grow ??= Object.fromEntries(p.friends.map(f => [f, 31])); p.games ??= {}; p.tickets ??= 0; if (!p.gift) { p.gift = 1; p.tickets = Math.max(1, p.tickets); } // everyone gets one mini-game to try p.story ??= 0; // friends found before eggs existed are already grown
     return p;
   };
 
