@@ -37,9 +37,11 @@ Running that again changes the password and logs every admin out.
 
 - **Finding a path:** new players pick a stage (Kindergarten, Elementary, Middle, High school, College or Not sure), then 6 quick questions fine-tune it. After that only answers move the level. A new start can be picked on the Progress page. Questions for the youngest are read aloud.
 - **Getting harder:** right answers fill the climb bar. At 100% a boss appears: 3 right before 2 wrong unlocks the next world. Four bosses take turns, each with its own kind of question: riddles, typed answers only, careful step-by-step work, and ideas from earlier worlds.
+- **Monsters:** each of the 14 worlds has its own animated monster. Every right answer throws a star at it; three to five hits beat it and add it to the monster book.
+- **Climbers:** play as a goat in 6 colors, one of 10 other animals, or any friend you have raised.
 - **After a mistake:** the explanation, then an easier question from the same family of ideas (two if they miss again, with a free hint). Once one goes well, the missed idea comes back with a comeback bonus. Too many slips at one level moves the player down a level.
 - **Thinking, not memorizing:** about three in four regular questions are brain teasers. Change `TRICKY` in `public/js/engine.js`.
-- **Rewards:** only right answers earn points. There are golden questions (double points), a treasure chest every 10 right answers, 24 mountain friends, 3 daily quests, 21 trophies, outfits and 6 themes. Friends hatch from eggs and grow while they climb along. Every 10 questions win a ticket for a 1-minute mini-game, points can build a camp, and a short story runs through the 14 worlds. Nothing costs money and nothing is lost by taking a day off.
+- **Rewards:** only right answers earn points. There are golden questions (double points), a treasure chest every 10 right answers, 24 mountain friends, 3 daily quests, 23 trophies, outfits and 6 themes. Friends hatch from eggs and grow while they climb along. Every 10 questions win a ticket for a 1-minute mini-game, points can build a camp, and a short story runs through the 14 worlds. Nothing costs money and nothing is lost by taking a day off.
 - **Logins:** one login holds up to 30 players, each with their own points and history (last 100 answers, daily totals for 400 days). The password is scrambled in the browser before it is sent, and again before it is stored. A secret code replaces a forgotten password. Eight wrong guesses mean a five-minute wait.
 - **Friend challenge:** a link that gives a friend the same 5 questions. It holds only the question numbers and the score, no names.
 
@@ -52,6 +54,7 @@ Running that again changes the password and logs every admin out.
 | `public/js/engine.js` | Choosing questions, scoring, moving up and down |
 | `public/js/rewards.js` | Chests, friends, quests, trophies, history |
 | `public/js/extras.js`, `games.js` | Bosses, mini-games, camp and story: rules and words, then screens |
+| `public/js/monsters.js` | The 14 world monsters |
 | `public/js/app.js` | Main screens and game flow |
 | `public/js/cloud.js` | Logging in and saving, also when the connection drops |
 | `public/js/art.js`, `visuals.js`, `format.js`, `sound.js` | Drawings, math pictures, notation, sounds |

@@ -2,7 +2,8 @@
 {
   const { esc, fmt, say, n, WORLDS, COATS, ITEMS, PALS, BOSSES, bossOf, boss, age, goat, pal, chest, cup, cloud, DUEL, world, icon, MIN, MAX, PLACE, BOSS_HITS, BOSS_MISSES } = MG;
   const $ = s => document.querySelector(s), app = $('#app'), LONG = 25 * 60e3;
-  const { STAGES, stage } = MG;
+  const { STAGES, stage, MONSTERS, monster } = MG;
+  const climbers = (act, on, p) => Object.entries(COATS).map(([c, [f]]) => `<button type="button" class="coat" data-act="${act}" data-v="${c}" aria-label="${c} goat" aria-pressed="${c === on}" style="background:${f}"></button>`).join('') + MG.heroes(p).map(c => `<button type="button" class="coat beast" data-act="${act}" data-v="${c}" aria-label="${c}" aria-pressed="${c === on}">${pal(c)}</button>`).join('');
   const levels = Array.from({ length: MAX - MIN + 1 }, (_, i) => i + MIN);
 
   /* ---------- Saved data ---------- */
@@ -91,7 +92,7 @@
     paint(3);
     view('home', `<main class="poster"><form id="join" class="intro"><h1>Math GOAT</h1>${invite() || '<p class="lead">Answer questions, climb the mountain, win back the stars.</p>'}
       <div class="sheet"><label for="name">What should we call you?</label><input class="field" id="name" maxlength="14" autocomplete="off" placeholder="Nickname" value="${esc(draft.name)}">
-      <fieldset><legend>Pick your goat</legend>${Object.entries(COATS).map(([c, [f]]) => `<button type="button" class="coat" data-act="coat" data-v="${c}" aria-label="${c}" aria-pressed="${c === draft.coat}" style="background:${f}"></button>`).join('')}</fieldset>
+      <fieldset><legend>Pick your climber</legend>${climbers('coat', draft.coat)}</fieldset>
       ${duel ? '' : `<fieldset><legend>Where should we start?</legend>${stages('stage', draft.stage)}</fieldset><p class="how">Next come 6 quick questions. After that, your answers make the game harder or easier.</p>`}
       <button class="btn big">Let's climb</button>${cloud.db.players.length ? '<button type="button" class="link" data-act="who">Cancel</button>' : cloud.login ? '<button type="button" class="link" data-act="logout">Log out</button>' : cloud.hosted ? '<button type="button" class="link" data-act="gate" data-v="login">Log in instead</button>' : ''}</div></form>
       <div class="ledge">${goat(draft.coat)}</div></main>`);
@@ -110,14 +111,14 @@
     paint(s.mode === 'boss' ? Math.min(s.bossFor - 1, MAX) : s.mode === 'practice' ? MG.byId[s.focus].level : s.mode === 'place' ? stage(p.stage).at : s.mode === 'duel' ? s.level : p.level);
     const title = { climb: `${WORLDS[p.level].name}`, boss: `${BOSSES[bossOf(s.bossFor)]?.name}<small>${s.bossFor > MAX ? 'For the crown' : 'To reach ' + WORLDS[s.bossFor]?.name}</small>`, duel: `Friend challenge<small>${s.score == null ? 'Set a score to beat' : `Beat ${s.score} of ${DUEL}`}</small>`, place: 'Finding your path<small>Just try, guesses are fine</small>', practice: `Practice<small>${s.mode === 'practice' ? MG.byId[s.focus].name : ''}</small>` }[s.mode];
     view('play', bar(title) + `<main class="play"><div class="stage" aria-hidden="true"><svg class="steps" viewBox="0 0 96 100" preserveAspectRatio="none"><path fill="var(--face)" d="M0 100V88${[0, 1, 2, 3, 4, 5].map(i => `V${88 - i * 9}H${(i + 1) * 16}`).join('')}V100Z"/><path fill="var(--top)" d="${[0, 1, 2, 3, 4, 5].map(i => `M${i * 16} ${88 - i * 9}h16v3h-16Z`).join('')}"/><path fill="#0a1c38" opacity=".14" d="${[1, 2, 3, 4, 5].map(i => `M${i * 16} ${91 - i * 9}h2.500V100h-2.500Z`).join('')}"/></svg><div class="plateau"></div>
-      <div class="flag"></div><div class="yeti" ${s.mode === 'boss' ? '' : 'hidden'}>${s.mode === 'boss' ? boss(bossOf(s.bossFor)) : ''}</div><div class="hero">${crew(p)}</div><div id="bubble" class="bubble"></div></div>
+      <div class="flag"></div><div class="yeti ${s.mode === 'climb' ? 'foe' : ''}" ${s.mode === 'boss' || s.mode === 'climb' ? '' : 'hidden'}>${s.mode === 'boss' ? boss(bossOf(s.bossFor)) : ''}</div><div class="hero">${crew(p)}</div><div id="bubble" class="bubble"></div></div>
       <div class="side"><div id="meter"></div><section class="card" id="card" aria-live="polite"></section></div></main>`);
     if (s.mode === 'boss') tune('yeti');
     place(); ask();
   };
   // put the goat on the right step and refresh the meter
   const place = () => {
-    const p = me(), step = s.mode === 'boss' ? 1 + s.hits : s.mode === 'place' ? Math.min(5, s.step) : s.mode === 'duel' ? s.right : s.mode === 'practice' ? Math.min(5, s.right % 6) : Math.min(5, Math.floor(p.meter / 20));
+    const p = me(), step = s.mode === 'boss' ? 1 + s.hits : s.mode === 'place' ? Math.min(5, s.step) : s.mode === 'duel' ? s.right : s.mode === 'practice' ? Math.min(5, s.right % 6) : Math.min(3, Math.floor(p.meter / 24)); // climbing stops short of the monster
     $('.hero').style.cssText = `left:${(step * 16 + 8) / .96}%;bottom:${12 + step * 9}%${step ? '' : p.friend ? ';translate:-26% 4%' : ';translate:-36% 4%'}`; $('#bubble').style.cssText = `--b:${12 + step * 9}%;--l:${step * 16}%`;
     $('#points').textContent = n(p.points);
     $('#meter').innerHTML = s.mode === 'boss' ? `<div class="duel"><span>${BOSSES[bossOf(s.bossFor)].name.split(' ')[0]} ${Array.from({ length: BOSS_HITS }, (_, i) => icon.heart(i < BOSS_HITS - s.hits)).join('')}</span><span>You ${Array.from({ length: BOSS_MISSES }, (_, i) => icon.heart(i < BOSS_MISSES - s.fails)).join('')}</span></div>`
@@ -126,9 +127,22 @@
         : s.mode === 'place' ? `<div class="meter"><span>Question ${Math.min(s.step + 1, PLACE.length)} of ${PLACE.length}</span></div>` : `<div class="meter"><span>${starRow(MG.stars(p, s.focus))}</span><span>${s.right} right so far</span></div>`;
   };
 
+  // the world's monster, with its health
+  const foeUp = () => { const p = me(), f = MG.foe(p), box = $('.foe'), was = box.dataset.at; box.innerHTML = `<div class="hp" role="img" aria-label="${MONSTERS[f.level].name}, ${f.hp} hits to go">${Array.from({ length: MG.health(f.level) }, (_, i) => icon.heart(i < f.hp)).join('')}</div>${monster(f.level)}`; if (was !== 'here') { box.classList.remove('arrive'); void box.offsetWidth; box.classList.add('arrive'); } box.dataset.at = 'here'; };
+  // the climber throws a star at the monster or boss
+  const attack = ev => {
+    const foe = $('.yeti'), hero = $('.hero'); if (foe.hidden) return;
+    const land = () => { if (!foe.isConnected) return; const over = ev.slain != null || ev.bossWon; foe.classList.add(over ? 'slain' : 'hit'); tune(over ? 'slain' : 'hit'); if (s.mode === 'climb') { foe.querySelectorAll('.hp .ico').forEach((h, i) => { h.style.opacity = i < (over ? 0 : me().foe?.hp ?? 0) ? 1 : .25; }); if (over) foe.dataset.at = 'gone'; } };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return land();
+    const a = hero.getBoundingClientRect(), b = foe.getBoundingClientRect(), star = document.createElement('div'); star.className = 'shot'; star.innerHTML = icon.star(true); document.body.append(star);
+    const x = a.left + a.width * .7, y = a.top + a.height * .3, X = b.left + b.width / 2, Y = b.top + b.height / 2, put = (u, v, r, z) => ({ transform: `translate(${u}px, ${v}px) translate(-50%, -50%) rotate(${r}deg) scale(${z})` });
+    star.animate([put(x, y, 0, .6), put((x + X) / 2, Math.min(y, Y) - 60, 360, 1.3), put(X, Y, 720, 1)], { duration: 480, easing: 'ease-in' }).onfinish = () => { star.remove(); land(); };
+  };
+
   const ask = () => {
+    if (s.mode === 'climb') foeUp();
     q = MG.next(me(), s); given = ''; hinted = false; MG.hush();
-    $('.hero').classList.remove('hop', 'shake'); $('.yeti').classList.remove('hit');
+    $('.hero').classList.remove('hop', 'shake'); $('.yeti').classList.remove('hit', 'slain', 'lunge');
     s.mode === 'boss' ? bubble(MG.pick(BOSSES[bossOf(s.bossFor)].says), 'yeti') : bubble({ easier: 'Let us get our grip back first.', back: 'Remember this one? You know the trick now!', gold: 'Ooh, shiny! This one is worth double.' }[s.kind] || MG.pick(SAY.start));
     const long = say(q.q).length > 44, num = q.type === 'num', wide = !num && q.choices.some(c => c.length > 20 && !/^[^a-z]*$/.test(c) || c.length > 26);
     $('#card').innerHTML = `<div class="tag"><b>${q.skill.name}</b>${q.skill.tricky ? '<em>Brain teaser</em>' : ''}${{ easier: '<em class="easy">Easier step</em>', back: '<em class="back">Comeback, +10 points</em>', gold: '<em class="gold">Golden question, double points</em>' }[s.kind] || ''}${MG.canSpeak ? `<button class="round small" data-act="talk" aria-label="Read the question aloud">${icon.talk}</button>` : ''}</div>
@@ -147,21 +161,23 @@
     if (after) return;
     const r = taught ? { correct: false } : MG.grade(q, value), ev = MG.record(me(), s, q, r.correct ? 'right' : taught ? 'taught' : 'wrong', hinted);
     MG.reward(me(), s, q, ev, { ok: r.correct, hinted, taught, given: value ?? '' });
-    after = ev; sinceRest.asked++; sinceRest.right += r.correct; sinceRest.earned += ev.points + (ev.quests?.length || 0) * MG.QUEST_POINTS; save();
+    after = ev; sinceRest.asked++; sinceRest.right += r.correct; sinceRest.earned += ev.points + (ev.quests?.length || 0) * MG.QUEST_POINTS + (ev.slain != null ? MG.SLAY_POINTS : 0); save();
     const card = $('#card'); card.querySelector('.help').remove(); MG.hush();
     if (q.type === 'choice') card.querySelectorAll('.choices button').forEach((b, i) => { b.disabled = true; b.classList.add(q.choices[i] === q.a ? 'yes' : q.choices[i] === value ? 'no' : 'dim'); });
     else { card.querySelector('.pad').remove(); $('#typed').disabled = true; $('#typed').classList.add(r.correct ? 'yes' : taught ? 'show' : 'no'); if (taught) $('#typed').value = n(q.a); }
     const tease = ev.bossWon || ev.bossLost ? 'See what happens' : ev.placed != null ? 'See your path' : ev.duelDone ? 'See the score' : ev.bossReady ? 'Meet the boss' : s.ease && s.mode === 'climb' ? (ev.down != null ? 'Next' : 'Try an easier one') : me().chests && s.mode === 'climb' ? 'Open your chest' : 'Next question';
     $('#more').innerHTML = `<div class="verdict ${r.correct ? 'good' : taught ? 'show' : 'bad'}"><h3><span>${r.correct ? 'Correct!' : taught ? 'Here is how it works' : `Not quite. The answer is ${fmt(q.type === 'num' ? n(q.a) : q.a)}`}</span>${ev.points ? `<em>+${ev.points} points</em>` : ''}</h3>
-      ${[...(ev.comeback ? ['Comeback! You learned that one.'] : []), ...(ev.quests || []).map(x => `Quest done: ${x}. +${MG.QUEST_POINTS} points`), ...(ev.allQuests ? ['All quests done: you won a chest!'] : []), ...(ev.dayChest ? [`${me().stats.days} climbing days: you won a chest!`] : []), ...ev.trophies.map(x => `New trophy: ${x.name}`)].map(x => `<p class="won">${x}</p>`).join('')}
+      ${[...(ev.slain != null ? [`You beat ${MONSTERS[ev.slain].name}! +${MG.SLAY_POINTS} points`] : []), ...(ev.comeback ? ['Comeback! You learned that one.'] : []), ...(ev.quests || []).map(x => `Quest done: ${x}. +${MG.QUEST_POINTS} points`), ...(ev.allQuests ? ['All quests done: you won a chest!'] : []), ...(ev.dayChest ? [`${me().stats.days} climbing days: you won a chest!`] : []), ...ev.trophies.map(x => `New trophy: ${x.name}`)].map(x => `<p class="won">${x}</p>`).join('')}
       ${!r.correct && r.why ? `<p class="why">${fmt(r.why)}</p>` : ''}${q.evis || ''}<ol>${q.steps.map((t, i) => `<li style="animation-delay:${.15 + i * .35}s">${fmt(t)}</li>`).join('')}</ol>
       <div class="row"><button class="btn" id="next" data-act="next">${tease}</button>${MG.canSpeak ? '<button class="chip" data-act="talksteps">Read it to me</button>' : ''}</div></div>`;
     const hero = $('.hero'); hero.classList.add(r.correct ? 'hop' : 'shake');
-    if (r.correct && s.mode === 'boss') $('.yeti').classList.add('hit');
+    // phones: show the fight first, then the explanation
+    const fight = r.correct && !$('.yeti').hidden && matchMedia('(max-width: 820px)').matches; if (fight) scrollTo(0, 0);
+    if (r.correct) attack(ev); else if (!taught) $('.yeti').classList.add('lunge');
     bubble(MG.pick(r.correct ? SAY.right : SAY.wrong)); tune(ev.bossWon || ev.trophies.length || ev.quests?.length ? 'win' : r.correct ? 'right' : 'wrong');
     if (r.correct) confetti(s.streak % 5 === 0 ? 50 : 14);
     if (q.skill.level < 2 && cloud.db.sound) MG.speak([r.correct ? 'Correct!' : taught ? '' : 'Not quite.', !r.correct && r.why || '', ...q.steps].map(say).join(' '));
-    place(); $('#next').focus({ preventScroll: true }); $('#more').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    place(); $('#next').focus({ preventScroll: true }); setTimeout(() => { if (after === ev) $('#more')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, fight ? 1300 : 0);
   };
 
   const next = () => {
@@ -216,7 +232,7 @@
   };
   const shop = () => {
     const p = me(); paint(p.level);
-    view('page', bar('Wardrobe') + `<main class="shop"><div class="mirror">${crew(p)}<div class="coats">${Object.entries(COATS).map(([c, [f]]) => `<button class="coat" data-act="recoat" data-v="${c}" aria-label="${c}" aria-pressed="${c === p.coat}" style="background:${f}"></button>`).join('')}</div></div>
+    view('page', bar('Wardrobe') + `<main class="shop"><div class="mirror">${crew(p)}<div class="coats"><b>Pick your climber</b>${climbers('recoat', p.coat, p)}</div></div>
       <div class="items">${ITEMS.map(i => { const own = p.owned.includes(i.id), on = p.wear[i.slot] === i.id, left = i.price - p.points;
         return `<button class="item ${on ? 'on' : ''}" data-act="item" data-v="${i.id}" ${!own && left > 0 ? 'aria-disabled="true"' : ''}><svg viewBox="-60 -72 124 130" aria-hidden="true">${i.art}</svg><b>${i.name}</b><span>${on ? 'Wearing' : own ? 'Put on' : left > 0 ? `${n(left)} more to go` : `Buy for ${n(i.price)}`}</span></button>`; }).join('')}
       <h2>Themes</h2>${[{ id: '', price: 0 }, ...MG.THEMES].map(t => { const own = !t.id || p.owned.includes(t.id), on = (p.theme || '') === t.id, left = t.price - p.points; return `<button class="item ${on ? 'on' : ''}" data-act="theme" data-v="${t.id}" ${!own && left > 0 ? 'aria-disabled="true"' : ''}><div class="scene">${world(t.id || p.level)}</div><b>${t.id ? WORLDS[t.id].name : 'Mountain worlds'}</b><span>${on ? 'Using' : own ? 'Use' : left > 0 ? `${n(left)} more to go` : `Buy for ${n(t.price)}`}</span></button>`; }).join('')}
@@ -231,7 +247,8 @@
   };
   const trophies = () => {
     const p = me(); paint(p.level);
-    view('page', bar('Trophies') + `<main class="report"><div class="sheet"><h2>${p.trophies.length} of ${MG.TROPHIES.length} trophies</h2><ul class="cups">${MG.TROPHIES.map(x => { const on = p.trophies.includes(x.id); return `<li class="${on ? 'on' : ''}">${cup(on)}<b>${x.name}</b><span>${x.how}</span></li>`; }).join('')}</ul></div></main>`);
+    view('page', bar('Trophies') + `<main class="report"><div class="sheet"><h2>${p.trophies.length} of ${MG.TROPHIES.length} trophies</h2><ul class="cups">${MG.TROPHIES.map(x => { const on = p.trophies.includes(x.id); return `<li class="${on ? 'on' : ''}">${cup(on)}<b>${x.name}</b><span>${x.how}</span></li>`; }).join('')}</ul>
+      <h2 class="gap">Monster book</h2><p>Every world has its own monster. Beat it to add it to your book.</p><ul class="cups">${MONSTERS.map((m, i) => { const k = p.book[i]; return `<li class="${k ? 'on' : 'unseen'}">${monster(i)}<b>${k ? m.name : '???'}</b><span>${k ? `Beaten ${k} ${k === 1 ? 'time' : 'times'}` : `Lives in ${WORLDS[i].name}`}</span></li>`; }).join('')}</ul></div></main>`);
   };
   const report = () => {
     const p = me(), seen = MG.SKILLS.filter(k => p.skills[k.id]), weak = seen.filter(k => MG.stars(p, k.id) < 2).sort((a, b) => MG.mastery(p, a.id) - MG.mastery(p, b.id)).slice(0, 3); paint(p.level);

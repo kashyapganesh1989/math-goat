@@ -3,7 +3,7 @@
 // node tests/run.cjs players    only the simulated games
 // node tests/run.cjs show       print one sample of each skill to read through
 const path = require('path'), assert = require('assert');
-for (const f of ['format', 'visuals', 'questions', 'puzzles', 'little', 'extras', 'engine', 'rewards']) require(path.join(__dirname, '../public/js', f + '.js'));
+for (const f of ['format', 'visuals', 'questions', 'puzzles', 'little', 'extras', 'monsters', 'engine', 'rewards']) require(path.join(__dirname, '../public/js', f + '.js'));
 const MG = globalThis.MG;
 let seed = 7; MG.rng = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
 
@@ -87,6 +87,7 @@ if (!only || only === 'players') {
     if (i < 20) assert.equal(MG.pairs(l, l < 2 ? 4 : 6).length, l < 2 ? 4 : 6, 'pairs at ' + l);
   }
   { const p = MG.upgrade(MG.newPlayer('T', 'white', 5)); p.chests = 1; const { friend } = MG.openChest(p), seen = []; for (let i = 0; i < 40; i++) { const ev = {}; MG.growFriend(p, ev); if (ev.grew) seen.push([i + 1, ev.grew.now]); } assert.deepEqual(seen, [[5, 'baby'], [30, 'grown']]); assert.equal(MG.age(p, friend), 'grown'); }
+  { const p = MG.upgrade(MG.newPlayer('T', 'white', 0)); p.level = 6; let k = 0, ev; do { ev = { kind: '' }; MG.strike(p, ev); k++; } while (ev.slain == null); assert.equal(k, MG.health(6)); assert.equal(p.book[6], 1); assert.equal(p.points, 15); p.level = 0; assert.equal(MG.foe(p).hp, 3); assert.equal(MG.MONSTERS.length, 14); }
   const old = MG.newPlayer('T', 'white', 5); old.friends = ['cat']; assert.equal(MG.age(MG.upgrade(old), 'cat'), 'grown');
   const p = MG.upgrade(MG.newPlayer('T', 'white', 5)); p.chests = 48; for (let i = 0; i < 48; i++) assert(MG.openChest(p)); assert.equal(MG.openChest(p), null); assert.equal(new Set(p.friends).size, 24);
   for (const level of [0, 3, 8, 13]) { const play = () => { const s = MG.newSession('duel', { seed: 123456, level }), out = []; for (let i = 0; i < 5; i++) { out.push(MG.next(p, s).q); s.asked++; } return out; }; const a = play(); MG.rng(); assert.deepEqual(play(), a); assert.equal(new Set(a).size, 5); }

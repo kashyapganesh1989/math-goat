@@ -48,7 +48,8 @@
   const item = id => ITEMS.find(i => i.id === id);
 
   let uid = 0;
-  const goat = (coat = 'white', wear = {}) => {
+  const goat = (coat = 'white', wear = {}) => { // the climber: a goat in any color, or another animal
+    if (PALS[coat]) { const on = (slot, t) => wear[slot] && item(wear[slot]) ? `<g transform="${t}">${item(wear[slot]).art}</g>` : ''; return `<svg class="goat animal" viewBox="-14 -36 128 142" aria-hidden="true"><svg x="0" y="-10" width="100" height="112" overflow="visible">${pal(coat)}</svg>${on('neck', 'translate(50 66) scale(.8)')}${on('face', 'translate(50 42)')}${on('hat', 'translate(50 18) scale(.86)')}</svg>`; }
     const [c, d] = COATS[coat] || COATS.white, id = 'g' + uid++, on = (slot, t) => wear[slot] && item(wear[slot]) ? `<g transform="${t}">${item(wear[slot]).art}</g>` : '';
     const leg = (x, f) => `<path d="M${x} 148H${x + 17}L${x + 15} 196H${x + 2}Z" fill="${f}"/><path d="M${x} 194H${x + 17}V206H${x - 1}Z" fill="${INK}"/>`;
     return `<svg class="goat" viewBox="0 -28 230 238" aria-hidden="true">
@@ -122,7 +123,7 @@
       ${f.box ? `<rect x="27" y="58" width="46" height="38" rx="9" fill="${f.d}"/><rect x="34" y="64" width="32" height="24" rx="6" fill="${f.belly}"/><circle cx="43" cy="76" r="4" fill="#ff5c5c"/><circle cx="57" cy="76" r="4" fill="#3ec9c0"/><rect x="20" y="16" width="60" height="46" rx="14" fill="${f.c}"/>`
         : `<ellipse cx="50" cy="76" rx="25" ry="22" fill="${f.d}"/><ellipse cx="50" cy="80" rx="16" ry="16" fill="${f.belly || f.c}"/><ellipse cx="50" cy="42" rx="31" ry="27" fill="${f.c}"/>`}
       ${f.under || ''}${f.mask ? `<path d="M50 32C40 24 24 34 27 48C32 66 44 68 50 68C56 68 68 66 73 48C76 34 60 24 50 32Z" fill="${f.mask}"/>` : ''}${f.patch ? `<ellipse cx="${l}" cy="${y + 1}" rx="10" ry="11" fill="${f.patch}"/><ellipse cx="${r}" cy="${y + 1}" rx="10" ry="11" fill="${f.patch}"/>` : ''}
-      <circle cx="${l}" cy="${y}" r="${R}" fill="#fff"/><circle cx="${r}" cy="${y}" r="${R}" fill="#fff"/><circle cx="${l + 1}" cy="${y}" r="${f.big ? 6 : 4.500}" fill="${INK}"/><circle cx="${r - 1}" cy="${y}" r="${f.big ? 6 : 4.500}" fill="${INK}"/><circle cx="${l + 2.500}" cy="${y - 2}" r="1.600" fill="#fff"/><circle cx="${r + .5}" cy="${y - 2}" r="1.600" fill="#fff"/>
+      <g class="peyes" style="transform-origin:50px ${y}px"><circle cx="${l}" cy="${y}" r="${R}" fill="#fff"/><circle cx="${r}" cy="${y}" r="${R}" fill="#fff"/><circle cx="${l + 1}" cy="${y}" r="${f.big ? 6 : 4.500}" fill="${INK}"/><circle cx="${r - 1}" cy="${y}" r="${f.big ? 6 : 4.500}" fill="${INK}"/><circle cx="${l + 2.500}" cy="${y - 2}" r="1.600" fill="#fff"/><circle cx="${r + .5}" cy="${y - 2}" r="1.600" fill="#fff"/></g>
       ${f.whisk ? `<path d="M30 52H14M31 56L16 60M70 52H86M69 56L84 60" stroke="${f.d}" stroke-width="2"/>` : ''}
       ${f.beak ? `<path d="M43 50H57L50 60Z" fill="${f.beak}"/>` : f.wide ? `<path d="M36 52Q50 63 64 52" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>` : `<ellipse cx="50" cy="51" rx="4.500" ry="3.200" fill="${f.nose}"/><path d="M42 56Q46 61 50 56Q54 61 58 56" fill="none" stroke="${INK}" stroke-width="2.400" stroke-linecap="round"/>`}${f.over || ''}</svg>`;
   };

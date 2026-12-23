@@ -11,7 +11,7 @@
   const upgrade = p => {
     p.stats = { teasers: 0, comebacks: 0, yetis: 0, quests: 0, days: 0, gold: 0, nohint: 0, duels: 0, ...p.stats };
     p.friends ??= []; p.friend ??= null; p.chests ??= 0; p.opened ??= 0; p.toChest ??= 0; p.trophies ??= []; p.log ??= []; p.days ??= {};
-    p.grow ??= Object.fromEntries(p.friends.map(f => [f, 31])); p.games ??= {}; p.tickets ??= 0; if (!p.gift) { p.gift = 1; p.tickets = Math.max(1, p.tickets); } // everyone gets one mini-game to try p.story ??= 0; // friends found before eggs existed are already grown
+    p.grow ??= Object.fromEntries(p.friends.map(f => [f, 31])); p.games ??= {}; p.book ??= {}; p.tickets ??= 0; if (!p.gift) { p.gift = 1; p.tickets = Math.max(1, p.tickets); } // everyone gets one mini-game to try p.story ??= 0; // friends found before eggs existed are already grown
     return p;
   };
 
@@ -52,6 +52,8 @@
     ['right250', 'Mountain mind', '250 right answers', p => p.right >= 250],
     ['yeti5', 'Boss legend', 'Win 5 boss battles', p => p.stats.yetis >= 5],
     ['friends12', 'Popular climber', 'Find 12 mountain friends', p => p.friends.length >= 12],
+    ['slay10', 'Monster hunter', 'Beat 10 monsters', p => Object.values(p.book).reduce((a, b) => a + b, 0) >= 10],
+    ['slay7', 'Monster expert', 'Beat monsters from 7 worlds', p => Object.keys(p.book).length >= 7],
     ['games', 'Game on', 'Play all 3 mini-games', p => Object.keys(p.games).length >= 3],
     ['raise3', 'Great parent', 'Raise 3 friends from egg to grown-up', p => p.opened > 0 && Object.values(p.grow).filter(k => k === 30).length >= 3],
     ['camp', 'Home sweet camp', 'Put 5 things in your camp', p => MG.CAMP.filter(c => p.owned.includes(c.id)).length >= 5],
@@ -71,6 +73,7 @@
       d.r++; st.teasers += +q.skill.tricky; st.comebacks += +!!ev.comeback; st.gold += +(ev.kind === 'gold'); st.nohint += +!hinted;
       if (++p.toChest >= CHEST_EVERY) { p.toChest = 0; p.chests++; ev.chest = true; }
       MG.growFriend(p, ev);
+      if (s.mode === 'climb' && ev.down == null) MG.strike(p, ev);
       if (!p.quests.kinds.includes(q.skill.id)) p.quests.kinds.push(q.skill.id);
       ev.quests = [];
       for (const one of p.quests.list) {
@@ -79,6 +82,7 @@
         if (one.n >= k.goal) { one.done = true; st.quests++; p.points += QUEST_POINTS; p.total += QUEST_POINTS; ev.quests.push(k.name(k.goal)); if (p.quests.list.every(y => y.done)) { p.chests++; ev.allQuests = true; } }
       }
     }
+    if (ev.slain != null) d.p += MG.SLAY_POINTS;
     d.p += ev.points + (ev.quests?.length || 0) * QUEST_POINTS;
     if (ev.bossWon) st.yetis++;
     if (ev.duelDone) st.duels++;
@@ -99,5 +103,9 @@
     return { points, trophies: [] };
   };
 
-  Object.assign(MG, { upgrade, quests, reward, openChest, trophies, TROPHIES, FRIENDS, CHEST_EVERY, QUEST_POINTS });
+  // animals anyone may play as, plus every friend they have raised
+  const HEROES = ['lion', 'tiger', 'dog', 'cat', 'bunny', 'panda', 'fox', 'trex', 'unicorn', 'dragon'];
+  const heroes = p => [...HEROES, ...(p ? p.friends.filter(f => !HEROES.includes(f) && MG.age(p, f) === 'grown') : [])];
+
+  Object.assign(MG, { heroes, upgrade, quests, reward, openChest, trophies, TROPHIES, FRIENDS, CHEST_EVERY, QUEST_POINTS });
 }

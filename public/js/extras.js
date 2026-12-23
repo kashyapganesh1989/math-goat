@@ -57,7 +57,7 @@
   const INTRO = [
     { world: 11, who: 'stars', text: 'Every night, 14 bright stars lit up the great mountain, one star for each world.' },
     { world: 11, who: 'all', text: 'Then the stars went out. Frost, Blaze, Gizmo and Inky had taken them!' },
-    { world: 3, who: 'goat', text: 'Only a clever goat can win them back, one puzzle at a time. That goat is you!' },
+    { world: 3, who: 'goat', text: 'Only a clever climber can win them back, one puzzle at a time. That climber is you!' },
   ];
   // one line from the beaten boss, one about what comes next; index = the world just reached
   const TALES = {
@@ -73,8 +73,8 @@
     10: ['QUESTION: COULD YOU TEACH ME THE SHORTCUT YOU USED? ASKING FOR A ROBOT.', 'You show Gizmo the trick. The snow star rises above the clouds.'],
     11: ['Nobody ever explained it so nicely. Blub. Thank you.', 'Inky waves all eight arms. Green light dances over the ridge.'],
     12: ['I practiced a riddle for you all week. And you solved it! I am almost proud.', 'The aurora star is home. The air is thin, and space is close.'],
-    13: ['Go on, little goat. We will be cheering for you from here.', 'Only one star is left, and it is on the Moon.'],
-    14: ['You did it. All 14 stars! Will you help us learn, so that we never need to take one again?', 'And so the bosses became friends, the sky was full of light, and the goat became a teacher.'],
+    13: ['Go on, little climber. We will be cheering for you from here.', 'Only one star is left, and it is on the Moon.'],
+    14: ['You did it. All 14 stars! Will you help us learn, so that we never need to take one again?', 'And so the bosses became friends, the sky was full of light, and the climber became a teacher.'],
   };
 
   Object.assign(MG, { BOSSES, fact, options, pairs, FACTS, GAMES, TICKETS, gameEnd, HATCH, GROWN, age, growFriend, CAMP, INTRO, TALES });
