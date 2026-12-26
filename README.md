@@ -37,6 +37,7 @@ Running that again changes the password and logs every admin out.
 
 - **Finding a path:** new players pick a stage (Kindergarten, Elementary, Middle, High school, College or Not sure), then 6 quick questions fine-tune it. After that only answers move the level. A new start can be picked on the Progress page. Questions for the youngest are read aloud.
 - **Getting harder:** right answers fill the climb bar. At 100% a boss appears: 3 right before 2 wrong unlocks the next world. Four bosses take turns, each with its own kind of question: riddles, typed answers only, careful step-by-step work, and ideas from earlier worlds.
+- **3D mountain:** a winding trail with stairs, rope bridges, stepping stones and tunnels, a different landscape, season and weather in every world. Computers without a graphics chip get flat scenery instead (add `?flat` to the address to see it).
 - **Monsters:** each of the 14 worlds has its own animated monster. Every right answer throws a star at it; three to five hits beat it and add it to the monster book.
 - **Climbers:** play as a goat in 6 colors, one of 10 other animals, or any friend you have raised.
 - **After a mistake:** the explanation, then an easier question from the same family of ideas (two if they miss again, with a free hint). Once one goes well, the missed idea comes back with a comeback bonus. Too many slips at one level moves the player down a level.
@@ -54,6 +55,10 @@ Running that again changes the password and logs every admin out.
 | `public/js/engine.js` | Choosing questions, scoring, moving up and down |
 | `public/js/rewards.js` | Chests, friends, quests, trophies, history |
 | `public/js/extras.js`, `games.js` | Bosses, mini-games, camp and story: rules and words, then screens |
+| `public/js/trek.js` | The 3D mountain: trail, worlds, weather, camera |
+| `public/js/cast.js` | The 3D characters |
+| `public/js/vendor/three.js` | The three.js 3D library (MIT license) |
+| `public/img/` | Pictures of the 3D worlds, for the map and themes |
 | `public/js/monsters.js` | The 14 world monsters |
 | `public/js/app.js` | Main screens and game flow |
 | `public/js/cloud.js` | Logging in and saving, also when the connection drops |

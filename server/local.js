@@ -15,7 +15,7 @@ await mkdir(path.dirname(FILE), { recursive: true });
 const sql = new DatabaseSync(FILE); sql.exec('PRAGMA journal_mode = WAL');
 const db = { prepare: text => { const st = sql.prepare(text), make = v => ({ bind: (...w) => make(w), first: async () => st.get(...v) ?? null, all: async () => ({ results: st.all(...v) }), run: async () => st.run(...v) }); return make([]); } };
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg' };
 const EXTRA = Object.fromEntries(readFileSync(path.join(PUBLIC, '_headers'), 'utf8').split('\n').filter(l => /^\s+\S+:/.test(l)).map(l => { const i = l.indexOf(':'); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }));
 
 const server = http.createServer(async (req, res) => {

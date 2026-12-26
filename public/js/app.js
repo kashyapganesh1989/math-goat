@@ -2,7 +2,7 @@
 {
   const { esc, fmt, say, n, WORLDS, COATS, ITEMS, PALS, BOSSES, bossOf, boss, age, goat, pal, chest, cup, cloud, DUEL, world, icon, MIN, MAX, PLACE, BOSS_HITS, BOSS_MISSES } = MG;
   const $ = s => document.querySelector(s), app = $('#app'), LONG = 25 * 60e3;
-  const { STAGES, stage, MONSTERS, monster } = MG;
+  const { STAGES, stage, MONSTERS, monster, trek } = MG;
   const climbers = (act, on, p) => Object.entries(COATS).map(([c, [f]]) => `<button type="button" class="coat" data-act="${act}" data-v="${c}" aria-label="${c} goat" aria-pressed="${c === on}" style="background:${f}"></button>`).join('') + MG.heroes(p).map(c => `<button type="button" class="coat beast" data-act="${act}" data-v="${c}" aria-label="${c}" aria-pressed="${c === on}">${pal(c)}</button>`).join('');
   const levels = Array.from({ length: MAX - MIN + 1 }, (_, i) => i + MIN);
 
@@ -20,11 +20,11 @@
     if (root.dataset.world === '' + level) return;
     root.dataset.world = level; root.classList.toggle('night', !!(w.dark || w.lightText));
     for (const [k, v] of Object.entries({ top: w.top, face: w.face, sky: w.sky[0] })) root.style.setProperty('--' + k, v);
-    $('#world').innerHTML = world(level);
+    if (trek.on) { if (!trek.canvas.isConnected) $('#world').replaceChildren(trek.canvas); $('#world').style.backgroundImage = `url(img/w-${level}.jpg)`; trek.world(level); } else $('#world').innerHTML = world(level);
   };
   const bar = (mid = '') => `<header><button class="round" data-act="home" aria-label="Home">${icon.home}</button><div class="where">${mid}</div>
     <div class="pts" aria-label="Points">${icon.bell}<b id="points">${n(me().points)}</b></div><button class="round" data-act="sound" aria-label="Sound" aria-pressed="${cloud.db.sound}">${cloud.db.sound ? icon.sound : icon.mute}</button></header>`;
-  const view = (name, html) => { MG.hush(); document.body.dataset.view = name; app.innerHTML = html; scrollTo(0, 0); };
+  const view = (name, html) => { MG.hush(); document.body.dataset.view = name; app.innerHTML = html; scrollTo(0, 0); if (trek.on) trek.view(name, name === 'play' || !!$('.ledge')); };
   const pop = (html, buttons) => { const d = $('#pop'); d.innerHTML = html + `<div class="row">${buttons.map(([t, a, v = ''], i) => `<button class="btn ${i ? 'plain' : ''}" data-act="${a}" data-v="${v}">${t}</button>`).join('')}</div>`; if (!d.open) d.showModal(); d.querySelector('.btn').focus(); };
   const starRow = k => `<span class="stars" role="img" aria-label="${k} of 3 stars">${[1, 2, 3].map(i => icon.star(i <= k)).join('')}</span>`;
   const confetti = (k = 36) => {
@@ -41,6 +41,7 @@
   };
   const field = (id, label, type, auto, extra = '') => `<label for="${id}">${label}</label><input class="field" id="${id}" type="${type}" autocomplete="${auto}" autocapitalize="none" spellcheck="false" maxlength="64" required ${extra}>`;
   const crew = (p, extra = '') => `<div class="crew">${goat(p.coat, p.wear)}${p.friend ? `<div class="pal">${pal(p.friend, age(p, p.friend))}</div>` : ''}${extra}</div>`;
+  const live = p => { if (trek.on) trek.dress(p); }; // the climber on the 3D mountain
   const news = () => cloud.notice ? `<p class="news"><b>News:</b> ${esc(cloud.notice)}</p>` : '';
   const invite = () => duel ? `<p class="lead dare">A friend got ${duel.score} of ${DUEL}. Same questions: can you beat that?</p>` : '';
 
@@ -58,7 +59,7 @@
       <p class="oops" role="alert">${esc(note)}</p><button class="btn big">${{ login: 'Log in', signup: 'Sign up', reset: 'Set new password' }[m]}</button>
       ${m === 'login' ? '<button type="button" class="link" data-act="gate" data-v="reset">Forgot the password?</button>' : m === 'signup' ? `${cloud.signups ? '' : '<p class="note">Sign-ups are closed right now. You can still play without a login.</p>'}` : ''}</form>
       <button class="btn plain guest" data-act="guest">Play without a login</button></div>
-      <div class="ledge">${goat('white', { neck: 'scarf' })}</div></main>`);
+      <div class="ledge">${goat('white', { neck: 'scarf' })}</div></main>`); live({ coat: 'white', wear: { neck: 'scarf' } });
   };
   const checkPassword = (login, v) => { if (v.length < 6) throw Error('Use at least 6 letters or numbers in the password.'); if (v.toLowerCase().includes(login.trim().toLowerCase()) || /^(password.*|123456.*|qwerty.*|abcdef.*|(.)\2+)$/i.test(v)) throw Error('That password is too easy to guess. Try two silly words together.'); };
   const showCode = (code, act) => pop(`<h2>Write down your secret code</h2><p class="code">${esc(code)}</p><p>If you forget the password, this code is the only way back in. Keep it somewhere safe with a grown-up.</p>`, [['I wrote it down', act]]);
@@ -86,7 +87,7 @@
       <nav><button class="btn plain" data-act="play">Mini-games${p.tickets ? ` <b class="count">${p.tickets}</b>` : ''}</button><button class="btn plain" data-act="camp">Camp</button><button class="btn plain" data-act="map">Map</button><button class="btn plain" data-act="shop">Wardrobe</button><button class="btn plain" data-act="trophies">Trophies</button><button class="btn plain" data-act="report">Progress</button></nav>
       <section class="sheet quests"><h2>Today's quests</h2><ul>${qs.map(x => `<li class="${x.done ? 'done' : ''}"><span>${x.name}</span><b>${x.done ? 'Done!' : `${x.n} of ${x.goal}`}</b><i style="--w:${100 * (x.done ? 1 : x.n / x.goal)}%"></i></li>`).join('')}</ul><p class="note">${MG.QUEST_POINTS} points each. Finish all three for a treasure chest.</p></section>
       <div class="who"><button class="chip" data-act="who">Switch player</button>${cloud.hosted && p.placed ? '<button class="chip" data-act="dare">Challenge a friend</button>' : ''}</div><div class="status">${status()}</div></div>
-      <div class="ledge"><div class="purse">${icon.bell}<b>${n(p.points)}</b> points</div>${crew(p)}</div></main>`);
+      <div class="ledge"><div class="purse">${icon.bell}<b>${n(p.points)}</b> points</div>${crew(p)}</div></main>`); live(p);
   };
   const welcome = () => {
     paint(3);
@@ -95,7 +96,7 @@
       <fieldset><legend>Pick your climber</legend>${climbers('coat', draft.coat)}</fieldset>
       ${duel ? '' : `<fieldset><legend>Where should we start?</legend>${stages('stage', draft.stage)}</fieldset><p class="how">Next come 6 quick questions. After that, your answers make the game harder or easier.</p>`}
       <button class="btn big">Let's climb</button>${cloud.db.players.length ? '<button type="button" class="link" data-act="who">Cancel</button>' : cloud.login ? '<button type="button" class="link" data-act="logout">Log out</button>' : cloud.hosted ? '<button type="button" class="link" data-act="gate" data-v="login">Log in instead</button>' : ''}</div></form>
-      <div class="ledge">${goat(draft.coat)}</div></main>`);
+      <div class="ledge">${goat(draft.coat)}</div></main>`); live({ coat: draft.coat, wear: {} });
   };
 
   /* ---------- Climbing ---------- */
@@ -111,8 +112,9 @@
     paint(s.mode === 'boss' ? Math.min(s.bossFor - 1, MAX) : s.mode === 'practice' ? MG.byId[s.focus].level : s.mode === 'place' ? stage(p.stage).at : s.mode === 'duel' ? s.level : p.level);
     const title = { climb: `${WORLDS[p.level].name}`, boss: `${BOSSES[bossOf(s.bossFor)]?.name}<small>${s.bossFor > MAX ? 'For the crown' : 'To reach ' + WORLDS[s.bossFor]?.name}</small>`, duel: `Friend challenge<small>${s.score == null ? 'Set a score to beat' : `Beat ${s.score} of ${DUEL}`}</small>`, place: 'Finding your path<small>Just try, guesses are fine</small>', practice: `Practice<small>${s.mode === 'practice' ? MG.byId[s.focus].name : ''}</small>` }[s.mode];
     view('play', bar(title) + `<main class="play"><div class="stage" aria-hidden="true"><svg class="steps" viewBox="0 0 96 100" preserveAspectRatio="none"><path fill="var(--face)" d="M0 100V88${[0, 1, 2, 3, 4, 5].map(i => `V${88 - i * 9}H${(i + 1) * 16}`).join('')}V100Z"/><path fill="var(--top)" d="${[0, 1, 2, 3, 4, 5].map(i => `M${i * 16} ${88 - i * 9}h16v3h-16Z`).join('')}"/><path fill="#0a1c38" opacity=".14" d="${[1, 2, 3, 4, 5].map(i => `M${i * 16} ${91 - i * 9}h2.500V100h-2.500Z`).join('')}"/></svg><div class="plateau"></div>
-      <div class="flag"></div><div class="yeti ${s.mode === 'climb' ? 'foe' : ''}" ${s.mode === 'boss' || s.mode === 'climb' ? '' : 'hidden'}>${s.mode === 'boss' ? boss(bossOf(s.bossFor)) : ''}</div><div class="hero">${crew(p)}</div><div id="bubble" class="bubble"></div></div>
+      <div class="flag"></div><div class="yeti ${s.mode === 'climb' ? 'foe' : ''}" ${s.mode === 'boss' || s.mode === 'climb' ? '' : 'hidden'}>${s.mode === 'boss' ? boss(bossOf(s.bossFor)) : ''}</div><div class="hero">${trek.on ? '' : crew(p)}</div><div class="hp3"></div><div id="bubble" class="bubble"></div></div>
       <div class="side"><div id="meter"></div><section class="card" id="card" aria-live="polite"></section></div></main>`);
+    live(p); if (trek.on) s.mode === 'boss' ? trek.foe('boss', bossOf(s.bossFor)) : s.mode === 'climb' || trek.foe(null);
     if (s.mode === 'boss') tune('yeti');
     place(); ask();
   };
@@ -128,11 +130,12 @@
   };
 
   // the world's monster, with its health
-  const foeUp = () => { const p = me(), f = MG.foe(p), box = $('.foe'), was = box.dataset.at; box.innerHTML = `<div class="hp" role="img" aria-label="${MONSTERS[f.level].name}, ${f.hp} hits to go">${Array.from({ length: MG.health(f.level) }, (_, i) => icon.heart(i < f.hp)).join('')}</div>${monster(f.level)}`; if (was !== 'here') { box.classList.remove('arrive'); void box.offsetWidth; box.classList.add('arrive'); } box.dataset.at = 'here'; };
+  const foeUp = () => { const p = me(), f = MG.foe(p), box = $('.foe'), was = box.dataset.at; box.innerHTML = `<div class="hp" role="img" aria-label="${MONSTERS[f.level].name}, ${f.hp} hits to go">${Array.from({ length: MG.health(f.level) }, (_, i) => icon.heart(i < f.hp)).join('')}</div>${monster(f.level)}`; if (was !== 'here') { box.classList.remove('arrive'); void box.offsetWidth; box.classList.add('arrive'); } box.dataset.at = 'here'; if (trek.on) { trek.foe('monster', f.level); $('.hp3').innerHTML = box.querySelector('.hp').innerHTML; $('.hp3').style.opacity = 1; } };
   // the climber throws a star at the monster or boss
   const attack = ev => {
-    const foe = $('.yeti'), hero = $('.hero'); if (foe.hidden) return;
-    const land = () => { if (!foe.isConnected) return; const over = ev.slain != null || ev.bossWon; foe.classList.add(over ? 'slain' : 'hit'); tune(over ? 'slain' : 'hit'); if (s.mode === 'climb') { foe.querySelectorAll('.hp .ico').forEach((h, i) => { h.style.opacity = i < (over ? 0 : me().foe?.hp ?? 0) ? 1 : .25; }); if (over) foe.dataset.at = 'gone'; } };
+    const foe = $('.yeti'), hero = $('.hero'); if (foe.hidden) { if (trek.on) { trek.cheer(); trek.go(); } return; }
+    const land = () => { if (!foe.isConnected) return; const over = ev.slain != null || ev.bossWon; foe.classList.add(over ? 'slain' : 'hit'); tune(over ? 'slain' : 'hit'); if (s.mode === 'climb') { document.querySelectorAll('.hp .ico, .hp3 .ico').forEach((h, i) => { h.style.opacity = i < (over ? 0 : me().foe?.hp ?? 0) ? 1 : .25; }); if (over) { foe.dataset.at = 'gone'; $('.hp3').style.opacity = 0; } } if (trek.on) { trek.hit(over); setTimeout(() => { trek.cheer(); trek.go(); }, trek.still ? 0 : 420); } };
+    if (trek.on) return trek.throwAt(land);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return land();
     const a = hero.getBoundingClientRect(), b = foe.getBoundingClientRect(), star = document.createElement('div'); star.className = 'shot'; star.innerHTML = icon.star(true); document.body.append(star);
     const x = a.left + a.width * .7, y = a.top + a.height * .3, X = b.left + b.width / 2, Y = b.top + b.height / 2, put = (u, v, r, z) => ({ transform: `translate(${u}px, ${v}px) translate(-50%, -50%) rotate(${r}deg) scale(${z})` });
@@ -173,7 +176,7 @@
     const hero = $('.hero'); hero.classList.add(r.correct ? 'hop' : 'shake');
     // phones: show the fight first, then the explanation
     const fight = r.correct && !$('.yeti').hidden && matchMedia('(max-width: 820px)').matches; if (fight) scrollTo(0, 0);
-    if (r.correct) attack(ev); else if (!taught) $('.yeti').classList.add('lunge');
+    if (r.correct) attack(ev); else if (!taught) { $('.yeti').classList.add('lunge'); if (trek.on) $('.yeti').hidden ? trek.slip() : trek.lunge(); }
     bubble(MG.pick(r.correct ? SAY.right : SAY.wrong)); tune(ev.bossWon || ev.trophies.length || ev.quests?.length ? 'win' : r.correct ? 'right' : 'wrong');
     if (r.correct) confetti(s.streak % 5 === 0 ? 50 : 14);
     if (q.skill.level < 2 && cloud.db.sound) MG.speak([r.correct ? 'Correct!' : taught ? '' : 'Not quite.', !r.correct && r.why || '', ...q.steps].map(say).join(' '));
@@ -225,7 +228,7 @@
     const p = me(); paint(p.level);
     view('page', bar('Map') + `<main class="map">${[...levels].reverse().map(l => {
       const w = WORLDS[l], sk = MG.levelSkills(l), got = sk.reduce((t, k) => t + MG.stars(p, k.id), 0), open = l <= p.top;
-      return `<section class="${w.dark ? 'dark' : ''} ${l === p.level ? 'here' : ''}" style="--a:${w.sky[0]};--b:${w.sky[1]};--t:${w.top};--f:${w.face};--in:${(l - MIN) * 2.2}%"><div class="stone">${l === p.level ? goat(p.coat, p.wear) : open ? '' : icon.lock}</div><div><h2>${w.name}</h2><p>${open ? `${got} of ${sk.length * 3} stars` : 'Beat the bosses on the way to get here'}</p></div>${l < p.top || p.goat ? `<span class="lit" role="img" aria-label="Star won back">${icon.star(true)}</span>` : ''}
+      return `<section class="${w.dark ? 'dark' : ''} ${l === p.level ? 'here' : ''}" style="${trek.on ? `--pic:url(../img/w-${l}.jpg);` : ''}--a:${w.sky[0]};--b:${w.sky[1]};--t:${w.top};--f:${w.face};--in:${(l - MIN) * 2.2}%"><div class="stone">${l === p.level ? goat(p.coat, p.wear) : open ? '' : icon.lock}</div><div><h2>${w.name}</h2><p>${open ? `${got} of ${sk.length * 3} stars` : 'Beat the bosses on the way to get here'}</p></div>${l < p.top || p.goat ? `<span class="lit" role="img" aria-label="Star won back">${icon.star(true)}</span>` : ''}
         ${l === p.level ? '<button class="btn" data-act="climb">Climb</button>' : ''}</section>`;
     }).join('')}<div class="again"><button class="btn plain" data-act="intro">Watch the story</button></div></main>`);
     $('.here')?.scrollIntoView({ block: 'center' });
@@ -286,7 +289,7 @@
     sound: (v, b) => { cloud.db.sound = !cloud.db.sound; cloud.save(); b.innerHTML = cloud.db.sound ? icon.sound : icon.mute; b.setAttribute('aria-pressed', cloud.db.sound); if (!cloud.db.sound) MG.hush(); },
     switch: v => { cloud.db.cur = v; sinceRest = null; cloud.save(); home(); },
     new: () => { draft = { coat: 'white', name: '', stage: '' }; welcome(); $('#name').focus(); },
-    coat: v => { draft.name = $('#name').value; draft.coat = v; document.querySelectorAll('.coat').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); $('.ledge').innerHTML = goat(v); },
+    coat: v => { live({ coat: v, wear: {} }); draft.name = $('#name').value; draft.coat = v; document.querySelectorAll('.coat').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); $('.ledge').innerHTML = goat(v); },
     key: v => { const i = $('#typed'); i.value = v === 'del' ? i.value.slice(0, -1) : (i.value + v).slice(0, 14); },
     choose: v => answer(q.choices[+v]),
     hint: (v, b) => { hinted = true; b.remove(); $('#more').innerHTML = `<p class="hint">${fmt(q.hint)} <small>Points are halved with a hint.</small></p>`; },
@@ -303,6 +306,7 @@
     delete: async () => { try { await cloud.remove(me().id); home(); } catch (e) { pop(`<h2>Not removed</h2><p>${esc(e.message)}</p>`, [['OK', 'report']]); } },
   };
 
+  trek.lost = () => { document.documentElement.dataset.world = ''; home(); }; // the graphics card gave up: go on with flat scenery
   MG.app = { $, ACT, me, save, tune, paint, view, pop, bar, confetti }; // games.js adds its screens to ACT
 
   document.addEventListener('click', e => {
